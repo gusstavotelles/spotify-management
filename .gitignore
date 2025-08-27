@@ -1,0 +1,33 @@
+# Environment and cache
+.env
+.cache
+
+# Virtual environment
+.venv/
+venv/
+ENV/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Byte-compiled / build
+build/
+dist/
+
+# Optional: dependency directories
+node_modules/
+
+# Secrets (extra safety)
+secrets/
