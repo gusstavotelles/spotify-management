@@ -6,7 +6,6 @@ import time
 import spotipy
 from spotipy.oauth2 import SpotifyOAuth
 
-# English comments required by the project's rules
 # This script creates a playlist named "Repertório quintal lab" and adds a curated set of tracks.
 # It reads Spotify credentials from environment variables (via a .env file).
 # If a track cannot be found by the query, it will be reported and skipped.
@@ -17,7 +16,7 @@ SPOTIPY_REDIRECT_URI = os.getenv('SPOTIPY_REDIRECT_URI', 'http://localhost:8888/
 SPOTIPY_SCOPE = os.getenv('SPOTIPY_SCOPE', "playlist-modify-public playlist-modify-private user-library-read playlist-read-private playlist-read-collaborative")
 
 if not SPOTIPY_CLIENT_ID or not SPOTIPY_CLIENT_SECRET:
-    print("Faltam variáveis SPOTIPY_CLIENT_ID/SPOTIPY_CLIENT_SECRET no arquivo .env. Crie o .env ou defina essas variáveis e tente novamente.")
+    print("Missing SPOTIPY_CLIENT_ID/SPOTIPY_CLIENT_SECRET in .env. Create a .env or set these variables and try again.")
     raise SystemExit(1)
 
 sp = spotipy.Spotify(auth_manager=SpotifyOAuth(client_id=SPOTIPY_CLIENT_ID,
@@ -73,37 +72,37 @@ def chunked(iterable, size):
 def main():
     user = sp.current_user()
     user_id = user['id']
-    print(f"Criando playlist '{PLAYLIST_NAME}' para o usuário {user_id}...")
+    print(f"Creating playlist '{PLAYLIST_NAME}' for user {user_id}...")
 
     playlist_id = create_playlist(user_id, PLAYLIST_NAME, PLAYLIST_DESCRIPTION, public=True)
-    print(f"Playlist criada: id={playlist_id}")
+    print(f"Playlist created: id={playlist_id}")
 
     found_uris = []
     not_found = []
 
     for query, note in tracks_to_find:
-        print(f"Procurando: {note}  (query: {query})")
+        print(f"Searching: {note}  (query: {query})")
         try:
             uri, meta = search_track(query)
         except Exception as e:
-            print(f"Erro ao buscar '{query}': {e}")
+            print(f"Error searching '{query}': {e}")
             uri = None
             meta = None
 
         if uri:
             found_uris.append(uri)
-            print(f"  -> Encontrado: {meta.get('name')} — {', '.join(a['name'] for a in meta.get('artists', []))}")
+            print(f"  -> Found: {meta.get('name')} — {', '.join(a['name'] for a in meta.get('artists', []))}")
         else:
             not_found.append((query, note))
-            print(f"  -> Não encontrado: {note}")
+            print(f"  -> Not found: {note}")
 
     # Add found tracks to playlist in batches of 100
     for chunk in chunked(found_uris, 100):
         sp.playlist_add_items(playlist_id, chunk)
 
-    print(f"\nAdicionadas {len(found_uris)} músicas à playlist '{PLAYLIST_NAME}'.")
+    print(f"\\nAdded {len(found_uris)} tracks to playlist '{PLAYLIST_NAME}'.")
     if not_found:
-        print(f"{len(not_found)} faixas não encontradas:")
+        print(f"{len(not_found)} tracks were not found:")
         for q, n in not_found:
             print(f" - {n} (query: {q})")
 

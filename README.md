@@ -1,74 +1,74 @@
 # spotify-management
 
-Este repositório contém scripts Python para manipular a sua conta Spotify pessoal via API (Spotipy). A intenção é ser um conjunto de utilitários simples para criar playlists, coletar faixas de artistas, detectar/remover duplicatas e sincronizar faixas salvas. Os comentários no código foram mantidos em inglês conforme convenção do projeto, mas a documentação geral está em português.
+This repository contains Python scripts to manipulate your personal Spotify account via the Spotify Web API (Spotipy). The intention is to provide a small set of utilities to create playlists, collect artist tracks, detect/remove duplicates, and sync saved tracks. Project code comments are kept in English by convention; general documentation is provided in English here.
 
-IMPORTANTE: este projeto opera sobre a sua conta pessoal do Spotify usando credenciais sensíveis. Não compartilhe o arquivo `.env` e adicione-o ao `.gitignore` se for versionar o repositório.
+IMPORTANT: this project operates on your personal Spotify account using sensitive credentials. Do not share the `.env` file and keep it out of version control.
 
 ---
 
-## Visão geral dos arquivos (renomeados para refletir a função)
+## Overview of files
 
 - `.env`
-  - Contém as credenciais do Spotify (client id, client secret, redirect uri e scopes).
-  - Exemplo:
+  - Contains Spotify credentials (client id, client secret, redirect uri, and scopes).
+  - Example:
     ```
     SPOTIPY_CLIENT_ID=...
     SPOTIPY_CLIENT_SECRET=...
     SPOTIPY_REDIRECT_URI=http://localhost:8888/callback
     SPOTIPY_SCOPE=playlist-modify-public playlist-modify-private user-library-read playlist-read-private playlist-read-collaborative
     ```
-  - Mantenha este arquivo privado.
+  - Keep this file private.
 
 - `create_repertorio_playlist.py`
-  - Propósito: cria a playlist "Repertório quintal lab" na sua conta do Spotify e adiciona um conjunto de faixas baseadas em buscas por nome/artista.
-  - Comportamento:
-    - Lê credenciais do `.env`.
-    - Executa o fluxo OAuth do Spotipy (pode abrir uma URL para autorizar).
-    - Cria uma playlist com nome e descrição fixos.
-    - Procura cada faixa via `sp.search(...)` e adiciona as URIs encontradas em lotes (até 100 por requisição).
-    - Loga as faixas encontradas e as não encontradas.
-  - Uso:
-    - Certifique-se de ter as variáveis no `.env`.
-    - Executar:
+  - Purpose: creates a playlist named "Repertório quintal lab" on your Spotify account and adds a curated set of tracks based on search queries.
+  - Behavior:
+    - Reads credentials from a `.env` file.
+    - Performs the OAuth flow via Spotipy (may require opening a URL to authorize).
+    - Creates a playlist with fixed name and description.
+    - Searches for each track via `sp.search(...)` and adds found URIs in batches (up to 100 per request).
+    - Logs found and not-found tracks.
+  - Usage:
+    - Ensure the variables are set in `.env`.
+    - Run:
       ```
       python create_repertorio_playlist.py
       ```
-    - Durante a execução será necessário autorizar o app via Spotify (OAuth). Se não abrir o navegador automaticamente, copie/cole a URL exibida.
+    - During execution authorization with Spotify (OAuth) is required. If a browser does not open automatically, copy/paste the displayed URL into your browser.
 
 - `sync_playlist_to_library.py`
-  - Propósito: sincroniza músicas de uma playlist para as suas faixas salvas (adiciona as que ainda não estiverem salvas).
-  - Comportamento:
-    - Lê credenciais do `.env`.
-    - Obtem todas as faixas salvas do usuário.
-    - Dado um `playlist_id` configurado no script, lê as faixas da playlist e adiciona as que não estiverem salvas à sua biblioteca (em blocos de 50).
-  - Observação: o `playlist_id` está embutido no script — você pode ajustá-lo ou parametrizar conforme desejar.
+  - Purpose: synchronizes tracks from a playlist into your saved tracks (adds those not already saved).
+  - Behavior:
+    - Reads credentials from `.env`.
+    - Retrieves all saved user tracks.
+    - Given a `playlist_id` configured in the script, reads the playlist's tracks and adds those missing to the user's library (in blocks of 50).
+  - Note: the `playlist_id` is embedded in the script — you can adjust it or parameterize it as needed.
 
 - `create_artist_playlist.py`
-  - Propósito: cria uma playlist contendo todas as faixas de um artista (identificado por `artist_id` no script).
-  - Comportamento:
-    - Lê credenciais do `.env`.
-    - Busca álbuns/singles do artista, coleta faixas e cria uma nova playlist com todas as faixas encontradas.
-    - Adiciona faixas em lotes de 100 à playlist criada.
-  - Observação: o `artist_id` está configurado no arquivo; ajuste conforme necessário.
+  - Purpose: creates a playlist containing all tracks from an artist (identified by `artist_id` in the script).
+  - Behavior:
+    - Reads credentials from `.env`.
+    - Fetches the artist's albums/singles, collects tracks and creates a new playlist with all discovered tracks.
+    - Adds tracks in batches of 100 to the created playlist.
+  - Note: `artist_id` is set in the file; change as needed.
 
 - `remove_duplicates.py`
-  - Propósito: utilitário para identificar e (parcialmente) remover faixas duplicadas de uma playlist.
-  - Comportamento atual:
-    - Lê credenciais do `.env`.
-    - Obtém todas as faixas de uma playlist e calcula duplicatas com base em `track_id` e `added_at`.
-    - Observação: a função de remoção está incompleta no arquivo salvo (final do arquivo foi truncado). Se desejar, posso completar a função para fazer a remoção de ocorrências específicas (`playlist_remove_specific_occurrence` ou abordagens alternativas).
-  - Recomenda-se revisar a lógica de remoção antes de executar em playlists importantes.
+  - Purpose: utility to identify and (partially) remove duplicate tracks from a playlist.
+  - Current behavior:
+    - Reads credentials from `.env`.
+    - Retrieves all tracks from a playlist and computes duplicates based on `track_id` and `added_at`.
+    - Note: the removal function in the file is incomplete (the end of the file was truncated). Review and complete the removal logic before running on important playlists.
+  - Recommendation: review the removal logic and test on a non-critical playlist first.
 
 ---
 
-## Dependências
+## Dependencies
 
 - Python 3.8+
-- Bibliotecas Python:
+- Python libraries:
   - spotipy
   - python-dotenv
 
-Instalação (recomendado usar virtualenv/venv):
+Install (recommended to use virtualenv/venv):
 ```
 python -m venv .venv
 .venv\\Scripts\\activate    # Windows CMD/PowerShell
@@ -76,7 +76,7 @@ pip install -U pip
 pip install spotipy python-dotenv
 ```
 
-Sugestão de `requirements.txt`:
+Suggested `requirements.txt`:
 ```
 spotipy
 python-dotenv
@@ -84,29 +84,29 @@ python-dotenv
 
 ---
 
-## Configuração do Spotify (como obter credenciais)
+## Spotify setup (how to obtain credentials)
 
-1. Vá para https://developer.spotify.com/dashboard/applications
-2. Crie um novo App (ou use um app existente).
-3. Copie `Client ID` e `Client Secret`.
-4. Adicione um Redirect URI nas configurações do app (por exemplo `http://localhost:8888/callback`).
-5. Coloque esses valores no arquivo `.env` conforme o exemplo acima.
+1. Go to https://developer.spotify.com/dashboard/applications
+2. Create a new App (or use an existing one).
+3. Copy the `Client ID` and `Client Secret`.
+4. Add a Redirect URI in the app settings (for example `http://localhost:8888/callback`).
+5. Put these values into a `.env` file as shown above.
 
-Scopes usados (explicação rápida):
-- playlist-modify-public / playlist-modify-private: criar e editar playlists.
-- user-library-read / user-library-modify: ler e modificar faixas salvas (biblioteca).
-- playlist-read-private / playlist-read-collaborative: ler playlists privadas/colaborativas do usuário.
+Scopes used (brief explanation):
+- playlist-modify-public / playlist-modify-private: create and edit playlists.
+- user-library-read / user-library-modify: read and modify saved tracks (library).
+- playlist-read-private / playlist-read-collaborative: read private/collaborative playlists.
 
 ---
 
-## Segurança e boas práticas
+## Security and best practices
 
-- Nunca comite `.env` ou qualquer arquivo contendo segredos ao controle de versão público.
-- Adicione `.env` e `.cache` ao `.gitignore`.
-- Considere usar variáveis de ambiente do sistema (CI/CD secret manager) ao invés de arquivos em produção.
-- As operações de remoção são destrutivas — teste em playlists de desenvolvimento antes de rodar em listas com valor.
+- Never commit `.env` or any file containing secrets into a public repository.
+- Add `.env` and `.cache` to `.gitignore`.
+- Consider using system environment variables (CI/CD secret managers) for production.
+- Removal operations are destructive — test on development playlists before running on important lists.
 
-Exemplo .gitignore mínimo:
+Minimal example `.gitignore`:
 ```
 .env
 .cache
@@ -115,35 +115,35 @@ Exemplo .gitignore mínimo:
 
 ---
 
-## Como estender / personalizar
+## How to extend / customize
 
 - `create_repertorio_playlist.py`
-  - Para alterar as faixas a serem adicionadas, edite a lista `tracks_to_find`.
-  - Para tornar o script interativo, você pode adicionar argumentos CLI (argparse) para nome/descrição/privacidade da playlist.
+  - To change the tracks to add, edit the `tracks_to_find` list.
+  - To make the script interactive, add CLI arguments (argparse) for playlist name/description/privacy.
 - `sync_playlist_to_library.py`
-  - Torne o `playlist_id` um argumento de linha de comando ou parâmetro.
+  - Make `playlist_id` a CLI argument or parameter.
 - `create_artist_playlist.py`
-  - Automatize para receber múltiplos `artist_id` e passar por uma fila.
+  - Support multiple `artist_id` values and process them in a queue.
 
 ---
 
-## Troubleshooting (Problemas comuns)
+## Troubleshooting (common issues)
 
-- Erro de autenticação / token:
-  - Verifique `SPOTIPY_CLIENT_ID` e `SPOTIPY_CLIENT_SECRET`.
-  - Confirme que o Redirect URI do app no dashboard corresponde ao `SPOTIPY_REDIRECT_URI`.
-  - Apague `.cache` para forçar novo fluxo OAuth.
-- Faixas não encontradas:
-  - A busca do Spotify pode retornar versões ao vivo, remixadas ou covers. Ajuste a query (ex.: incluir `artist:"Nome"` e `track:"Título"`) para melhorar precisão.
-  - Em `create_repertorio_playlist.py` use queries mais específicas se algum resultado estiver errado.
-- Rate limits / erros de rede:
-  - Aguarde e tente novamente; se necessário implemente backoff exponencial.
+- Authentication / token errors:
+  - Verify `SPOTIPY_CLIENT_ID` and `SPOTIPY_CLIENT_SECRET`.
+  - Confirm the Redirect URI in the dashboard matches `SPOTIPY_REDIRECT_URI`.
+  - Delete `.cache` to force a new OAuth flow.
+- Tracks not found:
+  - Spotify search may return live versions, remixes, or covers. Adjust the query (e.g. include `artist:"Name"` and `track:"Title"`) to improve accuracy.
+  - Use more specific queries in `create_repertorio_playlist.py` if results are incorrect.
+- Rate limits / network errors:
+  - Wait and retry; implement exponential backoff if necessary.
 
 ---
 
-## Observações finais
+## Final notes
 
-Este é um projeto de uso pessoal destinado a manipular sua conta do Spotify. Tenha cuidado com operações destrutivas (remoção de faixas) e mantenha suas credenciais seguras. Se desejar, eu posso:
-- Completar a função de remoção de duplicatas em `remove_duplicates.py`.
-- Parametrizar scripts para CLI com `argparse`.
-- Adicionar testes ou um script de demonstração que rode sem fazer alterações na conta (modo dry-run).
+This is a personal project intended to manipulate your Spotify account. Be cautious with destructive operations (track removal) and keep credentials secure. If you want, I can:
+- Complete the duplicate-removal function in `remove_duplicates.py`.
+- Parameterize scripts with `argparse`.
+- Add tests or a dry-run mode that does not modify the account.

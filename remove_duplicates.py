@@ -11,8 +11,8 @@ sp = spotipy.Spotify(auth_manager=SpotifyOAuth(client_id=os.getenv('SPOTIPY_CLIE
                                                scope=os.getenv('SPOTIPY_SCOPE', "playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private")))
 
 
-# Função para obter todas as playlists do usuário
 def get_user_playlists():
+    """Retrieve all user playlists (paginated)."""
     playlists = []
     results = sp.current_user_playlists()
     playlists.extend(results['items'])
@@ -21,50 +21,101 @@ def get_user_playlists():
         playlists.extend(results['items'])
     return playlists
 
-# Função para remover músicas duplicadas em uma playlist
-def remove_duplicates_from_playlist(playlist_id):
-    # Obtem as faixas da playlist
+
+def remove_duplicates_from_playlist(playlist_id, dry_run=True):
+    """
+    Identify duplicate tracks in a playlist and remove older occurrences.
+
+    Strategy:
+    - Fetch all playlist tracks (paginated).
+    - Build a list of occurrences for each track_id with (position, added_at, uri).
+    - For each track_id with multiple occurrences, keep the most recently added occurrence (largest added_at)
+      and remove the others by calling Spotify's playlist_remove_specific_occurrences_of_items
+      with the appropriate positions per URI.
+    - By default the function runs in dry_run mode and only prints what would be removed.
+      Set dry_run=False to perform actual removals.
+    """
+    # Fetch playlist tracks (paginated)
     results = sp.playlist_tracks(playlist_id)
     tracks = results['items']
-    
-    # Obtem mais músicas se a playlist tiver mais de 100 músicas
     while results['next']:
         results = sp.next(results)
         tracks.extend(results['items'])
-    
-    # Dicionário para armazenar a música mais recente
-    track_dict = {}
-    
-    # Percorre todas as faixas para encontrar duplicatas
-    for item in tracks:
-        track_id = item['track']['id']
-        added_at = item['added_at']
-        track_uri = item['track']['uri']
 
-        # Garantir que track_id e track_uri sejam válidos
-        if track_id is not None and track_uri is not None:
-            # Se a música já estiver no dicionário, verificar qual é a mais recente
-            if track_id in track_dict:
-                if added_at > track_dict[track_id]['added_at']:
-                    track_dict[track_id] = {'added_at': added_at, 'track_uri': track_uri}
-            else:
-                track_dict[track_id] = {'added_at': added_at, 'track_uri': track_uri}
-    
-    # Identificar duplicatas que precisam ser removidas
-    tracks_to_remove = []
-    for item in tracks:
-        track_id = item['track']['id']
-        track_uri = item['track']['uri']
-        
-        # Verificar se track_id e track_uri são válidos antes de adicionar à lista
-        if track_id is not None and track_uri is not None:
-            # Se a música não for a mais recente, ela deve ser removida
-            if track_id in track_dict and track_dict[track_id]['track_uri'] != track_uri:
-                tracks_to_remove.append({
-                    'uri': track_uri,
-                    'positions': [tracks.index(item)]
-                })
+    # Build occurrences map: track_id -> list of occurrences (position, added_at, uri)
+    occurrences = {}
+    for idx, item in enumerate(tracks):
+        track = item.get('track')
+        if not track:
+            continue
+        track_id = track.get('id')
+        track_uri = track.get('uri')
+        added_at = item.get('added_at')
+        if not track_id or not track_uri:
+            continue
+        occurrences.setdefault(track_id, []).append({
+            'position': idx,
+            'added_at': added_at,
+            'uri': track_uri
+        })
 
-    # Remover duplicatas
-    if tracks_to_remove:
-        sp.playlist_remove_specific_occurre
+    # Determine items to remove: for each track_id with >1 occurrences, keep the most recent added_at
+    items_to_remove = {}  # uri -> list of positions
+    for track_id, occ_list in occurrences.items():
+        if len(occ_list) <= 1:
+            continue
+        # Find the occurrence to keep (most recent added_at)
+        sorted_occ = sorted(occ_list, key=lambda x: x['added_at'] or "")
+        # Keep the last one (most recent). Others should be removed.
+        to_keep = sorted_occ[-1]
+        to_remove = sorted_occ[:-1]
+        for rem in to_remove:
+            uri = rem['uri']
+            pos = rem['position']
+            items_to_remove.setdefault(uri, []).append(pos)
+
+    if not items_to_remove:
+        print("No duplicate occurrences found.")
+        return
+
+    # Prepare payload for Spotify API: list of dicts {'uri': uri, 'positions': [pos, ...]}
+    payload = [{'uri': uri, 'positions': positions} for uri, positions in items_to_remove.items()]
+
+    # Dry-run: print what would be removed
+    total_removed = sum(len(positions) for positions in items_to_remove.values())
+    print(f"Found {total_removed} duplicate occurrences across {len(items_to_remove)} unique URIs in playlist {playlist_id}.")
+    for entry in payload:
+        print(f" - URI: {entry['uri']} positions: {entry['positions']}")
+
+    if dry_run:
+        print("Dry-run enabled: no changes were made. Set dry_run=False to perform the removals.")
+        return
+
+    # Perform removal using Spotify endpoint for removing specific occurrences
+    try:
+        res = sp.playlist_remove_specific_occurrences_of_items(playlist_id, payload)
+        print(f"Removal request completed: {res}")
+    except AttributeError:
+        # Fallback: if the Spotipy version doesn't expose the specific-occurrences method,
+        # fall back to removing all occurrences for each URI (destructive if there are multiple).
+        print("Specific-occurrences API not available in this Spotipy version. Falling back to removing all occurrences for each URI.")
+        for uri in items_to_remove.keys():
+            try:
+                sp.playlist_remove_all_occurrences_of_items(playlist_id, [uri])
+                print(f"Removed all occurrences of {uri}")
+            except Exception as e:
+                print(f"Error removing {uri}: {e}")
+    except Exception as e:
+        print(f"Error removing specific occurrences: {e}")
+
+
+if __name__ == "__main__":
+    # Example usage:
+    # Set PLAYLIST_ID environment variable or replace with a literal playlist id below.
+    PLAYLIST_ID = os.getenv('TARGET_PLAYLIST_ID', None) or '<PUT_PLAYLIST_ID_HERE>'
+
+    if PLAYLIST_ID == '<PUT_PLAYLIST_ID_HERE>':
+        print("Set the playlist ID in the script or provide TARGET_PLAYLIST_ID in the environment.")
+    else:
+        # Default to dry run. Change to dry_run=False to actually remove duplicates.
+        remove_duplicates_from_playlist(PLAYLIST_ID, dry_run=True)
